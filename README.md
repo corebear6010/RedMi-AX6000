@@ -7,6 +7,19 @@
 
 > 红米 AX6000 专属定制 ImmortalWrt 固件，开箱即用。基于 ImmortalWrt 源码深度定制，内置 HomeProxy、Lucky、Tailscale 等常用功能，刷入即可使用。
 
+## 🍴 Fork 的 25.12 开源驱动 ubootmod 构建
+
+本 fork 将原有的 `immortalwrt-25.12-builder` 工作流调整为 25.12 开源驱动 ubootmod 构建：
+
+- **源码分支**：ImmortalWrt `openwrt-25.12`
+- **目标设备**：`xiaomi_redmi-router-ax6000-ubootmod`（OpenWrt U-Boot layout）
+- **无线驱动**：开源驱动（使用机型配置自带的 `kmod-mt7915e`、`kmod-mt7986-firmware`）
+- **产物**：`*-ubootmod-squashfs-sysupgrade.itb`、`*-ubootmod-initramfs-factory.ubi`、`*-ubootmod-initramfs-recovery.itb`、`*-ubootmod-preloader.bin`、`*-ubootmod-bl31-uboot.fip`
+
+`diy-part1.sh` 会在该工作流中切换到 `openwrt-25.12`，`diy-part2.sh` 会载入 `ax6000-ubootmod.config`。在 Actions 中手动运行 `immortalwrt-25.12-builder` 即可编译，完成后可从运行记录或 Releases 下载。
+
+> ⚠️ `ubootmod` 使用 OpenWrt U-Boot 和单个约 122.5 MiB 的 UBI 分区，与 `stock` 原厂分区、`immortalwrt-110m` 大分区均不兼容，不能互刷。首次切换应先按 [OpenWrt Redmi AX6000 安装说明](https://openwrt.org/toh/xiaomi/redmi_ax6000) 备份并完成 OpenWrt U-Boot 转换；仅安装本构建的 `sysupgrade.itb` 并不会切换分区或引导。
+
 ## 📖 简介
 
 本项目是为小米 Redmi AX6000（MT7986A）路由器定制的 ImmortalWrt 固件，由 GitHub Actions 全自动编译构建，支持 24.10、25.12 两个开源版本，以及两个 MTK 闭源驱动版（25.12-closed 原厂分区版、25.12-closed-110m 大分区版）。开源版与闭源原厂分区版适配 `xiaomi_redmi-router-ax6000-stock` 机型；110m 大分区版适配 `xiaomi_redmi-router-ax6000-110m` 机型。
@@ -112,7 +125,7 @@ uci commit dhcp
 
 - 布局不同不能互刷：`default` 布局只能刷原厂分区版，`immortalwrt-110m` 布局只能刷 110m 版；换布局必须在 uboot 里切布局并在 uboot 里刷固件，不能在跑着的系统里刷。
 - uboot 里刷固件支持 sysupgrade 或 factory 两种格式；原厂分区版首次刷入用 `*-stock-squashfs-factory.bin`，升级用 `*-stock-squashfs-sysupgrade.bin`；110m 版在 uboot 里刷 `*-110m-squashfs-sysupgrade.bin`。
-- 带 `ubootmod` 字样的固件两种布局都不支持，不要刷。
+- 上游原有的 `stock` / `immortalwrt-110m` 版本均不适用于 `ubootmod` 布局；本 fork 新增的 `25.12-ubootmod` 只能用于 OpenWrt U-Boot 布局，不能和上述两种布局互刷。
 
 ### 方式一：从 Releases 下载（推荐）
 

@@ -1,6 +1,12 @@
 #!/bin/bash
 # diy-part1.sh: OpenWrt DIY script part 1 (Before Update feeds)
 
+# 本 fork 的 25.12 构建固定到 ImmortalWrt 25.12 发布分支
+if [ "${GITHUB_WORKFLOW:-}" = "immortalwrt-25.12-builder" ]; then
+  git fetch origin openwrt-25.12
+  git checkout -B openwrt-25.12 FETCH_HEAD
+fi
+
 # 仅添加 Lucky 源码（HomeProxy官方源自带，切勿在此重复添加）
 git clone https://github.com/gdy666/luci-app-lucky.git package/luci-app-lucky
 # Lucky：动态取最新版（GitHub release 停在 3.5.0，新版只在作者镜像站）

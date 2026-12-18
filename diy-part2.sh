@@ -1,6 +1,11 @@
 #!/bin/bash
 # diy-part2.sh: OpenWrt DIY script part 2 (After Update feeds)
 
+# 本 fork 的 25.12 构建使用开源驱动 + OpenWrt U-Boot（ubootmod）配置
+if [ "${GITHUB_WORKFLOW:-}" = "immortalwrt-25.12-builder" ]; then
+  cp "${GITHUB_WORKSPACE:-..}/ax6000-ubootmod.config" .config
+fi
+
 # 修改默认 IP、主机名
 sed -i 's/192.168.1.1/192.168.8.1/g' package/base-files/files/bin/config_generate
 sed -i 's/OpenWrt/Redmi-AX6000/g' package/base-files/files/bin/config_generate
