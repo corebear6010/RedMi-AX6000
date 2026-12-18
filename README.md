@@ -1,33 +1,36 @@
 # RedMi-AX6000
 
-![GitHub Actions Workflow Status](https://github.com/lingganwu/RedMi-AX6000/actions/workflows/immortalwrt-24.10-builder.yml/badge.svg)
-![GitHub Actions Workflow Status](https://github.com/lingganwu/RedMi-AX6000/actions/workflows/immortalwrt-25.12-builder.yml/badge.svg)
-![GitHub Actions Workflow Status](https://github.com/lingganwu/RedMi-AX6000/actions/workflows/immortalwrt-25.12-closed-builder.yml/badge.svg)
-![GitHub Actions Workflow Status](https://github.com/lingganwu/RedMi-AX6000/actions/workflows/immortalwrt-25.12-closed-110m-builder.yml/badge.svg)
+![GitHub Actions Workflow Status](https://github.com/corebear6010/RedMi-AX6000/actions/workflows/immortalwrt-24.10-builder.yml/badge.svg)
+![GitHub Actions Workflow Status](https://github.com/corebear6010/RedMi-AX6000/actions/workflows/immortalwrt-25.12-builder.yml/badge.svg)
+![GitHub Actions Workflow Status](https://github.com/corebear6010/RedMi-AX6000/actions/workflows/immortalwrt-25.12-closed-builder.yml/badge.svg)
+![GitHub Actions Workflow Status](https://github.com/corebear6010/RedMi-AX6000/actions/workflows/immortalwrt-25.12-closed-110m-builder.yml/badge.svg)
 
 > 红米 AX6000 专属定制 ImmortalWrt 固件，开箱即用。基于 ImmortalWrt 源码深度定制，内置 HomeProxy、Lucky、Tailscale 等常用功能，刷入即可使用。
 
-## 🍴 Fork 的 25.12 开源驱动 ubootmod 构建
+## 🍴 Fork 的 25.12 开源驱动 110m 构建
 
-本 fork 将原有的 `immortalwrt-25.12-builder` 工作流调整为 25.12 开源驱动 ubootmod 构建：
+本 fork 将原有的 `immortalwrt-25.12-builder` 工作流调整为 25.12 开源驱动 110m 大分区构建：
 
-- **源码分支**：ImmortalWrt `openwrt-25.12`
-- **目标设备**：`xiaomi_redmi-router-ax6000-ubootmod`（OpenWrt U-Boot layout）
-- **无线驱动**：开源驱动（使用机型配置自带的 `kmod-mt7915e`、`kmod-mt7986-firmware`）
-- **产物**：`*-ubootmod-squashfs-sysupgrade.itb`、`*-ubootmod-initramfs-factory.ubi`、`*-ubootmod-initramfs-recovery.itb`、`*-ubootmod-preloader.bin`、`*-ubootmod-bl31-uboot.fip`
+- **源码分支**：ImmortalWrt `openwrt-25.12`（内核 6.12）
+- **目标设备**：`xiaomi_redmi-router-ax6000-110m`（NMBM + 单个 110 MiB UBI 分区）
+- **无线驱动**：开源驱动（`kmod-mt7915e`、`kmod-mt7986-firmware`、`mt7986-wo-firmware`）
+- **升级镜像**：`*-110m-squashfs-sysupgrade.bin`（tar + 固件元数据，内含新 110m 与当前 ubootmod 两个升级校验目录）
+- **恢复镜像**：开启 `CONFIG_TARGET_ROOTFS_INITRAMFS` 时生成 `*-110m-initramfs-factory.ubi`
 
-`diy-part1.sh` 会在该工作流中切换到 `openwrt-25.12`，`diy-part2.sh` 会载入 `ax6000-ubootmod.config`。在 Actions 中手动运行 `immortalwrt-25.12-builder` 即可编译，完成后可从运行记录或 Releases 下载。
+`diy-part1.sh` 会在该工作流中切换到 `openwrt-25.12`；`diy-part2.sh` 会注入 110m DTS、机型定义和板级适配，并载入 `ax6000-110m.config`。在 Actions 中手动运行 `immortalwrt-25.12-builder` 即可编译，完成后可从运行记录或 Releases 下载。
 
-> ⚠️ `ubootmod` 使用 OpenWrt U-Boot 和单个约 122.5 MiB 的 UBI 分区，与 `stock` 原厂分区、`immortalwrt-110m` 大分区均不兼容，不能互刷。首次切换应先按 [OpenWrt Redmi AX6000 安装说明](https://openwrt.org/toh/xiaomi/redmi_ax6000) 备份并完成 OpenWrt U-Boot 转换；仅安装本构建的 `sysupgrade.itb` 并不会切换分区或引导。
+> ⚠️ 本镜像只适用于 **hanwckf `immortalwrt-110m` 分区布局**（`FIP` 2 MiB、`ubi` 从 `0x600000` 开始、大小 `0x6e00000`）且运行拆分式 UBI 系统的路由器。为兼容当前系统升级检查，镜像元数据额外接受 `xiaomi,redmi-router-ax6000-ubootmod`；但**不可刷入** OpenWrt 官方 `ubootmod` 的 122.5 MiB FIT 布局或原厂 `stock` 布局。
+>
+> 本镜像从当前这套 PadavanOnly `ubootmod` 拆分 UBI 系统可直接通过 LuCI / `sysupgrade` 升级；首次升级无需进入 U-Boot 切换布局。因设备标识会从 `xiaomi,redmi-router-ax6000-ubootmod` 切换为 `xiaomi,redmi-router-ax6000-110m`，建议不要保留配置，先备份再刷写并重新配置；刷新完成后默认管理地址为 `192.168.8.1`。
 
 ## 📖 简介
 
-本项目是为小米 Redmi AX6000（MT7986A）路由器定制的 ImmortalWrt 固件，由 GitHub Actions 全自动编译构建，支持 24.10、25.12 两个开源版本，以及两个 MTK 闭源驱动版（25.12-closed 原厂分区版、25.12-closed-110m 大分区版）。开源版与闭源原厂分区版适配 `xiaomi_redmi-router-ax6000-stock` 机型；110m 大分区版适配 `xiaomi_redmi-router-ax6000-110m` 机型。
+本项目基于 lingganwu 的 RedMi-AX6000 仓库，为小米 Redmi AX6000（MT7986A）路由器定制 ImmortalWrt 固件并由 GitHub Actions 自动编译。上游支持 24.10 原厂分区开源版、25.12 原厂分区开源版，以及两个 MTK 闭源驱动版（25.12-closed 原厂分区版、25.12-closed-110m 大分区版）；本 fork 已将 25.12 开源版改为适配 `xiaomi_redmi-router-ax6000-110m` 的 110m 拆分 UBI 版本。
 
 | 构建 | 上游源码 | 内核 | 主题 | 更新方式 |
 | --- | --- | --- | --- | --- |
 | 24.10 | ImmortalWrt 24.10 | 6.6 | Vantage | 每 18 小时自动检查更新 |
-| 25.12 | ImmortalWrt 25.12 | 6.18 | Vantage | 每 18 小时自动检查更新 |
+| 25.12 | ImmortalWrt 25.12 | 6.12 | Vantage | 每 18 小时自动检查更新 |
 | 25.12-closed | chasey-dev rebase 25.12 | 6.12 | Vantage | 手动触发（不自动更新） |
 | 25.12-closed-110m | chasey-dev rebase 25.12 | 6.12 | Vantage | 手动触发（不自动更新） |
 
@@ -119,24 +122,24 @@ uci commit dhcp
 | 固件 | 内核 | 分区布局 | uboot 里选 | 怎么选 |
 | --- | --- | --- | --- | --- |
 | 24.10 | 6.6 | 原厂分区（内核 30MB + 系统 80MB） | `default` | 开源驱动，旧版分支 |
-| 25.12 | 6.18 | 原厂分区（内核 30MB + 系统 80MB） | `default` | 开源驱动，新版分支，内核更新 |
+| 25.12（本 fork） | 6.12 | 大分区（单个 110MB ubi） | `immortalwrt-110m` | 开源驱动；当前已是拆分 UBI 110m 系统的可直接升级 |
 | 25.12-closed | 6.12 | 原厂分区（内核 30MB + 系统 80MB） | `default` | MTK 闭源驱动 + 硬件加速，WiFi 在 LuCI → MTK WiFi 里配 |
 | 25.12-closed-110m | 6.12 | 大分区（单个 110MB ubi） | `immortalwrt-110m` | 与闭源版完全相同，系统空间多约 30MB；须 hanwckf uboot 并先切到 110m 布局 |
 
-- 布局不同不能互刷：`default` 布局只能刷原厂分区版，`immortalwrt-110m` 布局只能刷 110m 版；换布局必须在 uboot 里切布局并在 uboot 里刷固件，不能在跑着的系统里刷。
+- 布局不同不能乱刷：`default` 布局只能刷原厂分区版，`immortalwrt-110m` 布局只能刷 110m 版。若当前系统已处于 110m 拆分 UBI 布局（例如本 fork 的 25.12 开源版对当前 PadavanOnly `ubootmod` 拆分 UBI 系统），可直接在系统内升级；从原厂/default 分区换到 110m 则必须在 uboot 里切布局并在 uboot 里刷入。
 - uboot 里刷固件支持 sysupgrade 或 factory 两种格式；原厂分区版首次刷入用 `*-stock-squashfs-factory.bin`，升级用 `*-stock-squashfs-sysupgrade.bin`；110m 版在 uboot 里刷 `*-110m-squashfs-sysupgrade.bin`。
-- 上游原有的 `stock` / `immortalwrt-110m` 版本均不适用于 `ubootmod` 布局；本 fork 新增的 `25.12-ubootmod` 只能用于 OpenWrt U-Boot 布局，不能和上述两种布局互刷。
+- 本 fork 的 `25.12` 使用 110m 拆分 UBI 布局，不能刷入 OpenWrt 官方 `ubootmod` 的 122.5 MiB FIT 布局，也不能刷入原厂 `stock` 布局；后两者同样不能刷入 110m 布局。
 
 ### 方式一：从 Releases 下载（推荐）
 
-1. 进入本仓库的 [Releases](https://github.com/lingganwu/RedMi-AX6000/releases) 页面。
+1. 进入本仓库的 [Releases](https://github.com/corebear6010/RedMi-AX6000/releases) 页面。
 2. 选择最新发布的版本（标题带 `-closed-110m` 的是闭源 110m 大分区版，带 `-closed` 的是闭源原厂分区版，不带的是开源版）。
 3. 下载 `*-stock-squashfs-sysupgrade.bin`（110m 大分区版下载 `*-110m-squashfs-sysupgrade.bin`）文件（不要下 factory / initramfs 版本）。
 4. 已在 ImmortalWrt 上时，直接在 LuCI → 系统 → 备份/升级里刷入；从原厂或其他固件刷入时，先用 `*-stock-squashfs-factory.bin`。110m 大分区版例外：必须先在 hanwckf uboot web 界面里把布局切到 110m，再在 uboot 里刷入，不能在跑着的原厂分区系统里刷。
 
 ### 方式二：从 Actions 下载编译产物
 
-1. 进入本仓库的 [Actions](https://github.com/lingganwu/RedMi-AX6000/actions) 页面。
+1. 进入本仓库的 [Actions](https://github.com/corebear6010/RedMi-AX6000/actions) 页面。
 2. 选择需要的构建（`immortalwrt-24.10-builder`、`immortalwrt-25.12-builder`、闭源驱动版 `immortalwrt-25.12-closed-builder` 或 110m 大分区版 `immortalwrt-25.12-closed-110m-builder`），点进最新一次成功的运行。
 3. 在页面底部 Artifacts 区域下载 `OpenWrt_firmware` 压缩包，解压后同样用其中的 `*-stock-squashfs-sysupgrade.bin`（110m 版是 `*-110m-squashfs-sysupgrade.bin`）刷机。
 
@@ -171,13 +174,13 @@ uci commit dhcp
 
 ### 添加或删除软件包
 
-请编辑仓库根目录下的 `ax6000.config` 文件（闭源驱动版改 `ax6000-closed.config`，110m 大分区版改 `ax6000-closed-110m.config`）。这里包含了所有的编译参数，你可以通过取消注释（去掉 `#`）来恢复被屏蔽的组件，或者直接添加你需要的 `CONFIG_PACKAGE_` 规则。
+请编辑仓库根目录下的 `ax6000.config` 文件（本 fork 的 25.12 开源 110m 版改 `ax6000-110m.config`，闭源驱动版改 `ax6000-closed.config`，闭源 110m 大分区版改 `ax6000-closed-110m.config`）。这里包含了所有的编译参数，你可以通过取消注释（去掉 `#`）来恢复被屏蔽的组件，或者直接添加你需要的 `CONFIG_PACKAGE_` 规则。
 
 ## 🚀 手动触发编译
 
 如果你想立即编译最新版本，而不想等待自动触发，可以手动启动编译流程：
 
-1. 进入本仓库的 [Actions](https://github.com/lingganwu/RedMi-AX6000/actions) 页面。
+1. 进入本仓库的 [Actions](https://github.com/corebear6010/RedMi-AX6000/actions) 页面。
 2. 在左侧菜单中选择需要的编译分支，例如 `immortalwrt-24.10-builder`、`immortalwrt-25.12-builder`、闭源驱动版 `immortalwrt-25.12-closed-builder` 或 110m 大分区版 `immortalwrt-25.12-closed-110m-builder`。
 3. 点击右上角的 `Run workflow` 按钮（闭源驱动版与 110m 版需在 Branch 里选 `closed-driver-25.12`）。
 4. 等待约 1.5 - 2.5 小时左右，编译完成后即可在构建记录中下载。

@@ -1,9 +1,41 @@
 #!/bin/bash
 # diy-part2.sh: OpenWrt DIY script part 2 (After Update feeds)
 
-# 本 fork 的 25.12 构建使用开源驱动 + OpenWrt U-Boot（ubootmod）配置
+# 本 fork 的 25.12 构建使用开源驱动 + hanwckf 110m 大分区布局
 if [ "${GITHUB_WORKFLOW:-}" = "immortalwrt-25.12-builder" ]; then
-  cp "${GITHUB_WORKSPACE:-..}/ax6000-ubootmod.config" .config
+  DEVICE_DIR="${GITHUB_WORKSPACE:-..}/devices/ax6000-110m"
+  cp "$DEVICE_DIR/mt7986a-xiaomi-redmi-router-ax6000-110m.dts" \
+    target/linux/mediatek/dts/mt7986a-xiaomi-redmi-router-ax6000-110m.dts || exit 1
+  cp "$DEVICE_DIR/add-ax6000-ubootmod-alias.sh" \
+    scripts/add-ax6000-ubootmod-alias.sh || exit 1
+  chmod +x scripts/add-ax6000-ubootmod-alias.sh
+
+  if ! grep -q 'xiaomi_redmi-router-ax6000-110m' target/linux/mediatek/image/filogic.mk; then
+    cat "$DEVICE_DIR/filogic-110m-device.mk" >> target/linux/mediatek/image/filogic.mk || exit 1
+  fi
+  grep -q 'xiaomi_redmi-router-ax6000-110m' target/linux/mediatek/image/filogic.mk || exit 1
+
+  for board_file in \
+    target/linux/mediatek/filogic/base-files/etc/board.d/02_network \
+    target/linux/mediatek/filogic/base-files/etc/board.d/01_leds \
+    target/linux/mediatek/base-files/lib/preinit/05_set_preinit_iface; do
+    if ! grep -q 'xiaomi,redmi-router-ax6000-110m' "$board_file"; then
+      awk '
+        /^[[:space:]]*xiaomi,redmi-router-ax6000-ubootmod\)/ {
+          print "\txiaomi,redmi-router-ax6000-110m|\\";
+        }
+        { print }
+      ' "$board_file" > "$board_file.tmp"
+      mv "$board_file.tmp" "$board_file"
+    fi
+    grep -q 'xiaomi,redmi-router-ax6000-110m' "$board_file" || {
+      echo "110m 板级适配注入失败：$board_file"
+      exit 1
+    }
+  done
+
+  cp "${GITHUB_WORKSPACE:-..}/ax6000-110m.config" .config || exit 1
+  echo "110m 开源驱动机型与板级适配注入完成"
 fi
 
 # 修改默认 IP、主机名
